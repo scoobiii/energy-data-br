@@ -415,7 +415,24 @@ class EnergyAPIHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
-        if path == '/token/vender':
+        if path == '/ons/webhook':
+            from energy_data_br.ons import webhook
+            if not webhook.autorizado(self.headers.get('Authorization')):
+                self.send_json({'error': 'não autorizado'}, 401)
+                return
+            try:
+                length = int(self.headers.get('Content-Length', 0))
+                if not 0 < length <= webhook.MAX_BODY:
+                    raise ValueError('tamanho de corpo inválido')
+                key, nova = webhook.registrar(self.rfile.read(length))
+            except ValueError as e:
+                self.send_json({'error': str(e)}, 400)
+                return
+            except Exception:
+                self.send_json({'error': 'falha ao persistir'}, 500)
+                return
+            self.send_json({'id': key, 'nova': nova, 'status': 'UNVERIFIED'})
+        elif path == '/token/vender':
             length = int(self.headers.get('Content-Length', 0))
             body = self.rfile.read(length)
             data = json.loads(body)

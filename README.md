@@ -225,3 +225,13 @@ MIT — veja o arquivo LICENSE.
 Status: Back-end 100% operacional. Pipeline ETL + API + Tokenização. "O pai voa."
 
 ```
+
+## Webhook ONS
+
+```bash
+export ONS_WEBHOOK_USER=... ONS_WEBHOOK_PASSWORD=...
+python -m energy_data_br.server --port 8080      # POST /ons/webhook (Basic Auth)
+python -m energy_data_br.ons.webhook             # baixa pendentes: PASS / FAIL
+```
+
+Exponha publicamente **apenas** `/ons/webhook`, via proxy HTTPS: as demais rotas não têm autenticação.
