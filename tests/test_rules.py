@@ -30,7 +30,7 @@ def test_faixa_regulatoria():
     assert rules.faixa_regulatoria(100.0, "UFV") == "MINIGERACAO"
     assert rules.faixa_regulatoria(5000.0, "UFV") == "MINIGERACAO"
     assert rules.faixa_regulatoria(3000.0, "CGH") == "MINIGERACAO"
-    assert rules.faixa_regulatoria(3000.01, "CGH") == "INDEFINIDA"
+    assert rules.faixa_regulatoria(3000.01, "CGH") == "MINIGERACAO"
     assert rules.faixa_regulatoria(10000.0, "UFV") == "INDEFINIDA"
     assert rules.faixa_regulatoria(None, "UFV") == "INDEFINIDA"
 
@@ -85,3 +85,8 @@ def test_classify_record():
     assert classified["fonte_norm"] == "UFV"
     assert classified["faixa_regulatoria"] == "MICROGERACAO"
     assert classified["is_outlier"] == 0
+
+    hydro_record = dict(record, DscFonteGeracao="CGH", MdaPotenciaInstaladaKW="3500")
+    hydro = rules.classify_record(rules.resolve_columns(fields), hydro_record)
+    assert hydro["faixa_regulatoria"] == "MINIGERACAO"
+    assert hydro["is_outlier"] == 1
