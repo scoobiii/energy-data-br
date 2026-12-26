@@ -230,3 +230,8 @@ Status: Back-end 100% operacional. Pipeline ETL + API + Tokenização. "O pai vo
 ## Infraestrutura geoespacial
 
 A arquitetura para OpenInfraMap/OpenStreetMap, infraestrutura elétrica e corredores de etanol está especificada em [docs/architecture/openinframap-etanol-pipelines.md](docs/architecture/openinframap-etanol-pipelines.md). O documento define fontes, proveniência, modelo canônico, pipeline, API, critérios de aceite e limites de inferência; não afirma que os coletores ou dados já estejam implementados.
+
+
+### Fontes específicas de etanol
+
+Consulte [docs/sources/etanol-infrastructure.md](docs/sources/etanol-infrastructure.md) para os endpoints e arquivos oficiais da ANP/EPE, documentos LOGUM, limites de disponibilidade de geometrias de dutos e estratégia de confirmação.
