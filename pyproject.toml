@@ -8,9 +8,13 @@ license = "MIT"
 
 [project.scripts]
 energy-data-br = "energy_data_br.cli:main"
+energy-data-geo = "energy_data_br.geo.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
 
 [tool.setuptools]
-packages = ["energy_data_br", "energy_data_br.aneel", "energy_data_br.ons"]
+packages = ["energy_data_br", "energy_data_br.aneel", "energy_data_br.ons", "energy_data_br.geo"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
