@@ -48,3 +48,18 @@ A orientação define padrão ANP 04C e entrega de shapefile ou planilha para te
 3. Registrar rotas LOGUM por documento e versão. Se houver apenas mapa raster/PDF, qualquer digitalização será `derived`, com método, escala, erro estimado e estado `UNVERIFIED`.
 4. Solicitar ao operador/ANP o traçado vetorial oficial dos trechos, atributos, status operacional e capacidade contratável.
 5. Somente promover um trecho a `PASS` após validação documental/geoespacial independente. Proximidade entre usina e duto não prova conexão física ou direito de acesso.
+
+## 6. Rotas identificadas em documentos LOGUM (referência histórica)
+
+O TCG-ETANOL da LOGUM de 2021 lista, para o sistema dutoviário, os pares origem-destino:
+- Terminal de Uberaba → tancagem de etanol em Paulínia.
+- Terminal de Ribeirão Preto → tancagem de etanol em Paulínia.
+- Guararema → Guarulhos.
+- Guarulhos → São Caetano do Sul.
+
+Um documento LOGUM de 2017 descreve o sistema proprietário planejado com origens em Jataí, Quirinópolis, Itumbiara, Uberaba, Ribeirão Preto ou Paulínia e destinos em Paulínia, Barueri, São José dos Campos, Caraguatatuba e saída marítima; também descreve o sistema pós-Paulínia. Esses pares não devem ser combinados como se fossem uma única rede simultaneamente operacional: são documentos de datas e escopos diferentes.
+
+## 7. EPE WEBMAP: extração e limites
+
+O serviço de extração vetorial do WEBMAP EPE aceita a camada “Ethanol plants” e disponibiliza exportação vetorial por área de interesse. A lista de camadas publicada também inclui infraestrutura de combustíveis líquidos e camadas do Plano Indicativo de Oleodutos (PIO). O PIO é planejamento de oleodutos, não a malha LOGUM de etanol. O coletor deve armazenar cada layer com seu nome oficial e nunca converter PIO em duto de etanol.
+
