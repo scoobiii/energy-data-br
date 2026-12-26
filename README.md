@@ -225,3 +225,8 @@ MIT — veja o arquivo LICENSE.
 Status: Back-end 100% operacional. Pipeline ETL + API + Tokenização. "O pai voa."
 
 ```
+
+
+## Infraestrutura geoespacial
+
+A arquitetura para OpenInfraMap/OpenStreetMap, infraestrutura elétrica e corredores de etanol está especificada em [docs/architecture/openinframap-etanol-pipelines.md](docs/architecture/openinframap-etanol-pipelines.md). O documento define fontes, proveniência, modelo canônico, pipeline, API, critérios de aceite e limites de inferência; não afirma que os coletores ou dados já estejam implementados.
