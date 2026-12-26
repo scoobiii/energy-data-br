@@ -11,7 +11,7 @@ from energy_data_br.ons import webhook
 from energy_data_br.server import EnergyAPIHandler
 
 BODY = json.dumps({"Nome": "Modelo GEFS", "DataProduto": "01/12/2026",
-                   "Url": "https://exemplo.ons.org.br/a.zip"}).encode()
+                   "Url": "https://www.ons.org.br/AcervoDigitalDocumentosEPublicacoes/SINtegre%20-%20Guia%20Configuracao%20Webhook.pdf"}).encode()
 
 
 @pytest.fixture
@@ -48,14 +48,20 @@ def test_rejeita_senha_errada_e_payload_invalido(url):
     assert post(url, b"{")[0] == 400
 
 
-def test_reconciliacao_fail_depois_pass(url, tmp_path):
+def test_download_real_do_ons(url, tmp_path):
     post(url)
+    assert webhook.reconciliar(tmp_path / "out") == {"PASS": 1}
+    arquivo = next((tmp_path / "out").iterdir())
+    assert arquivo.read_bytes().startswith(b"%PDF")
 
-    def falha(_):
-        raise OSError("indisponivel")
 
-    assert webhook.reconciliar(tmp_path / "out", falha) == {"FAIL": 1}
-    assert webhook.reconciliar(tmp_path / "out", lambda _: b"dados") == {"PASS": 1}
+def test_404_real_do_ons_vira_fail(url, tmp_path):
+    post(url, json.dumps({"Nome": "inexistente",
+                          "Url": "https://www.ons.org.br/nao-existe-404.zip"}).encode())
+    assert webhook.reconciliar(tmp_path / "out") == {"FAIL": 1}
+    conn = webhook._connect()
+    assert conn.execute("SELECT erro FROM ons_notificacao").fetchone()[0].startswith("HTTPError")
+    conn.close()
 
 
 def test_bloqueia_url_externa():
