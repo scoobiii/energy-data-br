@@ -88,8 +88,9 @@ def faixa_regulatoria(potencia_kw: float | None, fonte_norm: str) -> str:
         return "INDEFINIDA"
     if potencia_kw <= 75:
         return "MICROGERACAO"
-    teto = 3000 if fonte_norm == "CGH" else 5000
-    return "MINIGERACAO" if potencia_kw <= teto else "INDEFINIDA"
+    # O teto padrão é 5 MW; hidrelétricas entre 3 e 5 MW permanecem
+    # classificadas, mas são marcadas como outlier para revisão manual.
+    return "MINIGERACAO" if potencia_kw <= 5000 else "INDEFINIDA"
 
 
 def faixa_potencia_mex(potencia_kw: float | None) -> str:
