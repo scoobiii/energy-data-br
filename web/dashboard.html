@@ -6,6 +6,8 @@
 <title>Energy Data BR — Dashboard</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <style>
   :root {
@@ -25,6 +27,11 @@
   .stat .l { font-size:11px; color:var(--muted); text-transform:uppercase; margin-top:4px; }
   .full { grid-column:1/-1; }
   #map { height:380px; border-radius:8px; }
+  #infra-map { height:440px; border-radius:8px; overflow:hidden; background:#dce3e8; }
+  .infra-controls { display:flex; flex-wrap:wrap; gap:14px; margin:0 0 10px; font-size:12px; color:var(--text); }
+  .infra-controls label { display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
+  .infra-status { color:var(--muted); font-size:12px; margin-top:8px; min-height:16px; }
+  .infra-note { color:var(--muted); font-size:11px; margin-top:6px; line-height:1.5; }
   table { width:100%; border-collapse:collapse; font-size:13px; }
   th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--border); }
   th { color:var(--muted); font-weight:500; font-size:11px; text-transform:uppercase; }
@@ -42,6 +49,17 @@
 </header>
 <main>
   <div class="stats-row" id="stats-row"><div class="loading">Carregando estatísticas…</div></div>
+  <div class="card full">
+    <h2>Infraestrutura aberta · OpenInfraMap</h2>
+    <div class="infra-controls" aria-label="Camadas de infraestrutura">
+      <label><input type="checkbox" data-infra-layer="petroleum" checked> Dutos de petróleo/gás/combustíveis</label>
+      <label><input type="checkbox" data-infra-layer="other" checked> Outros dutos</label>
+      <label><input type="checkbox" data-infra-layer="power" checked> Linhas elétricas</label>
+    </div>
+    <div id="infra-map" role="region" aria-label="Mapa OpenInfraMap de infraestrutura"></div>
+    <div id="infra-status" class="infra-status" role="status" aria-live="polite">Carregando OpenInfraMap…</div>
+    <div class="infra-note">Dados colaborativos do OpenStreetMap exibidos pelo OpenInfraMap. A camada de dutos não identifica automaticamente etanol: confira a propriedade “substance” e valide cada traçado em fonte documental. Não representa cadastro oficial completo.</div>
+  </div>
   <div class="card full">
     <h2>Usinas centralizadas (SIGA)</h2>
     <div id="map"><div class="loading">Carregando mapa…</div></div>
@@ -76,6 +94,112 @@ async function carregarStats() {
         <div class="l">${k.replace(/_/g,' ')}</div>
       </div>`).join('');
   } catch (e) { el.innerHTML = `<div class="loading">Erro ao carregar /stats: ${e.message}</div>`; }
+}
+
+
+function carregarOpenInfraMap() {
+  const status = document.getElementById('infra-status');
+  if (!window.maplibregl) {
+    status.textContent = 'MapLibre GL não carregou. Verifique a conexão com o CDN.';
+    return;
+  }
+
+  const map = new maplibregl.Map({
+    container: 'infra-map',
+    center: [-51.9, -14.2],
+    zoom: 4,
+    style: {
+      version: 8,
+      sources: {
+        osm: {
+          type: 'raster',
+          tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+          tileSize: 256,
+          maxzoom: 19,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+        },
+        oim_petroleum: {
+          type: 'vector',
+          tiles: ['https://openinframap.org/map/petroleum/{z}/{x}/{y}.pbf'],
+          maxzoom: 17,
+          attribution: '<a href="https://openinframap.org/">OpenInfraMap</a>'
+        },
+        oim_other: {
+          type: 'vector',
+          tiles: ['https://openinframap.org/map/other_pipeline/{z}/{x}/{y}.pbf'],
+          maxzoom: 17,
+          attribution: '<a href="https://openinframap.org/">OpenInfraMap</a>'
+        },
+        oim_power: {
+          type: 'vector',
+          tiles: ['https://openinframap.org/map/power/{z}/{x}/{y}.pbf'],
+          maxzoom: 17,
+          attribution: '<a href="https://openinframap.org/">OpenInfraMap</a>'
+        }
+      },
+      layers: [
+        { id: 'osm-background', type: 'background', paint: { 'background-color': '#e8e6df' } },
+        { id: 'osm-raster', type: 'raster', source: 'osm' },
+        {
+          id: 'oim-petroleum-lines', type: 'line', source: 'oim_petroleum',
+          'source-layer': 'petroleum_pipeline', minzoom: 2,
+          paint: { 'line-color': '#c65d38', 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 1.2, 12, 3.5] }
+        },
+        {
+          id: 'oim-other-pipeline-lines', type: 'line', source: 'oim_other',
+          'source-layer': 'other_pipeline', minzoom: 2,
+          paint: { 'line-color': '#7b4fb3', 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 1.2, 12, 3.5] }
+        },
+        {
+          id: 'oim-power-lines', type: 'line', source: 'oim_power',
+          'source-layer': 'power_line', minzoom: 3,
+          paint: { 'line-color': '#d1a52e', 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.7, 12, 2] }
+        }
+      ]
+    },
+    attributionControl: true
+  });
+
+  map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), 'top-right');
+  map.on('load', () => {
+    status.textContent = 'OpenInfraMap carregado. Clique em uma linha para consultar os atributos disponíveis.';
+    document.querySelectorAll('[data-infra-layer]').forEach((input) => {
+      input.addEventListener('change', () => {
+        const layerIds = {
+          petroleum: ['oim-petroleum-lines'],
+          other: ['oim-other-pipeline-lines'],
+          power: ['oim-power-lines']
+        }[input.dataset.infraLayer];
+        layerIds.forEach((id) => map.setLayoutProperty(id, 'visibility', input.checked ? 'visible' : 'none'));
+      });
+    });
+  });
+  map.on('error', (event) => {
+    if (event && event.error) console.warn('OpenInfraMap:', event.error.message);
+  });
+
+  const popupLayers = ['oim-petroleum-lines', 'oim-other-pipeline-lines', 'oim-power-lines'];
+  popupLayers.forEach((layerId) => {
+    map.on('click', layerId, (event) => {
+      const feature = event.features && event.features[0];
+      if (!feature) return;
+      const props = feature.properties || {};
+      const popupNode = document.createElement('div');
+      const title = document.createElement('strong');
+      title.textContent = props.name || props.operator || 'Infraestrutura mapeada';
+      popupNode.appendChild(title);
+      ['substance', 'operator', 'usage', 'diameter', 'pressure', 'ref'].forEach((key) => {
+        if (props[key] !== undefined && props[key] !== null && props[key] !== '') {
+          const row = document.createElement('div');
+          row.textContent = key + ': ' + String(props[key]);
+          popupNode.appendChild(row);
+        }
+      });
+      new maplibregl.Popup().setLngLat(event.lngLat).setDOMContent(popupNode).addTo(map);
+    });
+    map.on('mouseenter', layerId, () => { map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', layerId, () => { map.getCanvas().style.cursor = ''; });
+  });
 }
 
 async function carregarMapa() {
@@ -130,7 +254,7 @@ async function carregarUF() {
   } catch (e) { tbody.innerHTML = `<tr><td colspan="2" class="loading">Erro: ${e.message}</td></tr>`; }
 }
 
-carregarStats(); carregarMapa(); carregarFonte(); carregarGrowth(); carregarUF();
+carregarStats(); carregarOpenInfraMap(); carregarMapa(); carregarFonte(); carregarGrowth(); carregarUF();
 </script>
 </body>
 </html>
