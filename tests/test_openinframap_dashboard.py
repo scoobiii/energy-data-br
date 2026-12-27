@@ -29,7 +29,7 @@ def test_dashboard_discloses_data_limitations_and_attribution():
     assert "OpenInfraMap" in html
     assert "OpenStreetMap" in html
     assert "não identifica automaticamente etanol" in html
-    assert "não representa cadastro oficial completo" in html
+    assert "Não representa cadastro oficial completo" in html
 
 
 def test_openinframap_documentation_separates_osm_from_official_evidence():

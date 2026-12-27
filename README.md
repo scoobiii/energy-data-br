@@ -225,3 +225,14 @@ MIT — veja o arquivo LICENSE.
 Status: Back-end 100% operacional. Pipeline ETL + API + Tokenização. "O pai voa."
 
 ```
+
+
+## 🗺️ OpenInfraMap (infraestrutura OSM)
+
+O dashboard incorpora uma visualização MapLibre das camadas vetoriais públicas do OpenInfraMap: dutos `petroleum_pipeline`, outros dutos `other_pipeline` e linhas elétricas `power_line`.
+
+A camada é externa e depende de conectividade com os serviços OpenInfraMap e OpenStreetMap. Atribuição visível no mapa: OpenInfraMap e OpenStreetMap contributors.
+
+**Limite de interpretação:** `petroleum_pipeline` não comprova transporte de etanol. Consulte o atributo `substance` quando disponível e valide traçados, operação, capacidade e situação regulatória com documentos de operadores e órgãos oficiais. Dados OSM ausentes não significam ausência de infraestrutura. Projetos planejados devem permanecer em camada própria, com proveniência e status documental.
+
+Detalhes: [docs/openinframap.md](docs/openinframap.md).
