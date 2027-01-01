@@ -20,23 +20,23 @@ def test_cli_help():
     assert "sync" in result.stdout
     assert "stats" in result.stdout
 
-def test_cli_sync_args():
-    """Testa o parsing de argumentos do sync (sem executar)."""
-    import argparse
-    from energy_data_br.cli import main
+def test_cli_sync_args(monkeypatch):
+    """Testa o parsing de argumentos do sync (sem executar a rede)."""
+    from unittest.mock import patch
+    import energy_data_br.cli as cli
 
-    # Mock do argparse para testar apenas o parsing
-    with pytest.raises(SystemExit) as e:
-        sys.argv = ["cli.py", "sync", "--source", "aneel", "--max-records", "10"]
-        main()
-    # O código de saída pode ser 0 se o sync for executado, mas aqui queremos apenas testar o parser
-    # Como o sync real vai rodar, é melhor usar um teste separado com mocks.
+    with patch.object(cli, "sync_aneel") as mock_sync:
+        monkeypatch.setattr(sys, "argv", ["cli.py", "sync", "--source", "aneel", "--max-records", "10"])
+        rc = cli.main()
+    assert rc == 0
+    mock_sync.assert_called_once()
+    assert mock_sync.call_args[0][1] == 10  # max_records
 
 def test_cli_stats_parser():
     """Testa parsing do comando stats."""
     import argparse
     parser = argparse.ArgumentParser()
-    subparsers = parser.add_subparsers()
+    subparsers = parser.add_subparsers(dest="command")
     stats = subparsers.add_parser("stats")
     stats.add_argument("--db", default="energy-data-br.sqlite")
     

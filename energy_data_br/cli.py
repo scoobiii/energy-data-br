@@ -17,6 +17,11 @@ def main():
     sync.add_argument("--days", type=int, default=1, help="Dias para ONS")
     sync.add_argument("--db", default="energy-data-br.sqlite")
 
+    # sync-cobertura (lacunas ONS em relação ao InfraEnergia)
+    cob = subparsers.add_parser("sync-cobertura", help="Sincroniza balanço/capacidade/EAR/reservatórios/CKAN do ONS")
+    cob.add_argument("--dataset", choices=["balanco", "capacidade", "ear", "reservatorios", "ckan", "all"], default="all")
+    cob.add_argument("--db", default="energy-data-br.sqlite")
+
     # stats
     stats = subparsers.add_parser("stats", help="Estatísticas")
     stats.add_argument("--db", default="energy-data-br.sqlite")
@@ -38,7 +43,9 @@ def main():
 
     args = parser.parse_args()
 
-    if args.command == "sync":
+    if args.command == "sync-cobertura":
+        sync_cobertura_cmd(args.db, args.dataset)
+    elif args.command == "sync":
         if args.source == "aneel":
             sync_aneel(args.db, args.max_records)
         elif args.source == "ons":
@@ -46,9 +53,9 @@ def main():
     elif args.command == "stats":
         show_stats(args.db)
     elif args.command == "export-treemap":
-        print("📊 Exportando treemap (implementação futura)")
+        export_treemap_cmd(args.db, args.out)
     elif args.command == "build-vectors":
-        print("🧠 Gerando documentos para RAG (implementação futura)")
+        build_vectors_cmd(args.db)
     elif args.command == "serve":
         serve_api(args.host, args.port, args.reload)
 
@@ -139,20 +146,61 @@ def show_stats(db_path):
     print(f"📊 Estatísticas:\n  ANEEL (mmgd_raw): {aneel} registros\n  ONS (ons_carga): {ons} registros")
     conn.close()
 
+def sync_cobertura_cmd(db_path, dataset):
+    """Baixa os datasets ONS que faltavam (balanço, capacidade, EAR, reservatórios, CKAN)."""
+    from energy_data_br.db import connect, init_db
+    from energy_data_br.ons import cobertura
+    conn = connect(db_path); init_db(conn); cobertura.init_cobertura_schema(conn)
+    if dataset == "all":
+        res = cobertura.sync_all_cobertura(conn)
+        for nome, n in res.items():
+            print(f"  {nome}: {n} linhas" if n >= 0 else f"  {nome}: ERRO (ver sync_runs)")
+        try:
+            n = cobertura.sync_ckan_catalogo(conn)
+            print(f"  ckan_catalogo: {n} datasets")
+        except Exception as e:
+            print(f"  ckan_catalogo: ERRO {e}")
+    elif dataset == "ckan":
+        print(f"  ckan_catalogo: {cobertura.sync_ckan_catalogo(conn)} datasets")
+    else:
+        print(f"  {dataset}: {cobertura.sync_dataset(conn, dataset)} linhas")
+    conn.close()
+
+def export_treemap_cmd(db_path, out_path):
+    """Exporta treemap Brasil > UF > fonte a partir das views."""
+    from energy_data_br.db import connect, init_db
+    from energy_data_br.export import export_treemap_json
+    conn = connect(db_path); init_db(conn)
+    tree = export_treemap_json(conn, out_path)
+    conn.close()
+    print(f"✅ Treemap exportado para {out_path} ({len(tree.get('children', []))} UFs)")
+
+def build_vectors_cmd(db_path):
+    """Gera documentos de texto (RAG) a partir de mmgd_fato."""
+    from energy_data_br.db import connect, init_db
+    conn = connect(db_path); init_db(conn)
+    rows = conn.execute(
+        "SELECT cod_empreendimento, siguf, dscfontegeracao, potencia_instalada_kw, modalidade "
+        "FROM mmgd_fato WHERE cod_empreendimento IS NOT NULL LIMIT 5000"
+    ).fetchall()
+    docs = 0
+    for r in rows:
+        content = (f"Empreendimento {r['cod_empreendimento']} UF {r['siguf']} "
+                   f"fonte {r['dscfontegeracao']} potencia {r['potencia_instalada_kw']} kW "
+                   f"modalidade {r['modalidade']}")
+        conn.execute(
+            "INSERT INTO mmgd_vector_docs (doc_id, content, metadata) VALUES (?,?,?)",
+            (r["cod_empreendimento"], content, json.dumps(dict(r), ensure_ascii=False)),
+        )
+        docs += 1
+    conn.commit(); conn.close()
+    print(f"✅ {docs} documentos RAG gerados")
+
 def serve_api(host: str, port: int, reload: bool):
+    """Inicia a API HTTP (http.server + threading, sem dependências)."""
     from energy_data_br.server import run_server
-    run_server(host, port)
-    """Inicia o servidor FastAPI."""
-    try:
-        import uvicorn
-        from energy_data_br.server import app
-    except ImportError as e:
-        print(f"❌ Dependência faltando: {e}")
-        print("   Instale com: pip install fastapi uvicorn")
-        sys.exit(1)
     print(f"🚀 Iniciando API em http://{host}:{port}")
-    print(f"📚 Documentação Swagger em http://{host}:{port}/docs")
-    uvicorn.run(app, host=host, port=port, reload=reload)
+    run_server(host, port)
 
 if __name__ == "__main__":
     sys.exit(main())

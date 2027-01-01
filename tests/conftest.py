@@ -14,6 +14,7 @@ from energy_data_br.db import schema_sql_text, init_db, connect
 def temp_db():
     """Banco SQLite em memória com schema aplicado."""
     conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
     conn.executescript(schema_sql_text())
     yield conn
     conn.close()

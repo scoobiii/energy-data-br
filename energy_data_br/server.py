@@ -49,7 +49,7 @@ class EnergyAPIHandler(BaseHTTPRequestHandler):
         if path == '/':
             self.send_json({
                 "message": "Energy Data BR API",
-                "endpoints": ["/stats", "/totais/uf", "/totais/fonte", "/empreendimentos", "/ons/carga", "/siga", "/siga/geojson", "/totais/temporal", "/growth", "/treemap/brasil", "/treemap/uf/{uf}", "/geracao/fonte", "/geracao/serie", "/geracao/atual", "/carga/serie", "/mmgd/serie", "/predicao/carga", "/predicao/mmgd", "/token/saldo", "/token/vender (POST)", "/iot/saldo", "/iot/medicao (POST)", "/dashboard", "/treemap"]
+                "endpoints": ["/stats", "/totais/uf", "/totais/fonte", "/empreendimentos", "/ons/carga", "/siga", "/siga/geojson", "/totais/temporal", "/growth", "/treemap/brasil", "/treemap/uf/{uf}", "/geracao/fonte", "/geracao/serie", "/geracao/atual", "/carga/serie", "/mmgd/serie", "/predicao/carga", "/predicao/mmgd", "/token/saldo", "/token/vender (POST)", "/iot/saldo", "/iot/medicao (POST)", "/dashboard", "/treemap", "/cobertura/balanco", "/cobertura/capacidade", "/cobertura/hidrologia", "/cobertura/ckan", "/cobertura/sync-runs"]
             })
 
         # ========== MMGD ==========
@@ -399,6 +399,63 @@ class EnergyAPIHandler(BaseHTTPRequestHandler):
                 """, (uf, limit)).fetchall()
             conn.close()
             self.send_json({"name": uf, "children": [dict(r) for r in rows]})
+
+        # ========== COBERTURA ONS (lacunas em relação ao InfraEnergia) ==========
+        elif path == '/cobertura/balanco':
+            from energy_data_br.ons.cobertura import balanco_atual
+            conn = get_db_connection()
+            try:
+                self.send_json(balanco_atual(conn))
+            except Exception as e:
+                self.send_json({'error': str(e)}, 502)
+            finally:
+                conn.close()
+
+        elif path == '/cobertura/capacidade':
+            from energy_data_br.ons.cobertura import capacidade_por_tipo
+            conn = get_db_connection()
+            try:
+                self.send_json(capacidade_por_tipo(conn))
+            except Exception as e:
+                self.send_json({'error': str(e)}, 502)
+            finally:
+                conn.close()
+
+        elif path == '/cobertura/hidrologia':
+            from energy_data_br.ons.cobertura import hidrologia
+            conn = get_db_connection()
+            try:
+                self.send_json(hidrologia(conn))
+            except Exception as e:
+                self.send_json({'error': str(e)}, 502)
+            finally:
+                conn.close()
+
+        elif path == '/cobertura/ckan':
+            conn = get_db_connection()
+            try:
+                rows = conn.execute(
+                    "SELECT dataset_id, nome, titulo, num_resources, atualizado_em "
+                    "FROM ons_ckan_catalogo ORDER BY titulo LIMIT 500"
+                ).fetchall()
+                self.send_json([dict(r) for r in rows])
+            except Exception as e:
+                self.send_json({'error': str(e)}, 502)
+            finally:
+                conn.close()
+
+        elif path == '/cobertura/sync-runs':
+            conn = get_db_connection()
+            try:
+                rows = conn.execute(
+                    "SELECT fonte, status, registros, detalhe, concluido_em "
+                    "FROM sync_runs ORDER BY id DESC LIMIT 50"
+                ).fetchall()
+                self.send_json([dict(r) for r in rows])
+            except Exception as e:
+                self.send_json({'error': str(e)}, 502)
+            finally:
+                conn.close()
 
         # ========== PÁGINAS ESTÁTICAS ==========
         elif path == '/dashboard':
