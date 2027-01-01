@@ -19,25 +19,15 @@ GD.AC.001;32,50;AC;Radiação solar
 GD.AC.002;2,00;AC;Radiação solar
 """
 
-@patch('energy_data_br.aneel.api_client.urllib.request.urlopen')
-def test_fetch_schema(mock_urlopen):
-    """Testa fetch_schema (sem baixar ZIP)."""
-    # Mock do retorno de package_show
-    mock_response = MagicMock()
-    mock_response.read.return_value = json.dumps({
-        "success": True,
-        "result": {
-            "resources": [
-                {"name": "test.zip", "format": "ZIP", "url": "http://test.zip"}
-            ]
-        }
-    }).encode()
-    mock_urlopen.return_value.__enter__.return_value = mock_response
+def test_fetch_schema(tmp_path):
+    """Testa fetch_schema a partir de um ZIP local (sem rede)."""
+    zip_path = tmp_path / "test.zip"
+    with zipfile.ZipFile(zip_path, 'w') as zf:
+        zf.writestr('test.csv', SAMPLE_CSV)
 
-    schema = fetch_schema()
+    schema = fetch_schema(zip_path)
     assert isinstance(schema, list)
     assert len(schema) > 0
-    # Deve conter pelo menos os campos esperados
     field_ids = [f['id'] for f in schema]
     assert 'CodEmpreendimento' in field_ids
     assert 'MdaPotenciaInstaladaKW' in field_ids
